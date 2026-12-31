@@ -530,8 +530,10 @@
             }
 
             // Guardar en Firestore
+            const now = new Date();
             db.collection('workouts').add({
-                date: new Date().toISOString().slice(0, 10),
+                date: now.toISOString().slice(0, 10),
+                time: now.toTimeString().slice(0, 5),
                 name: name,
                 reps: reps,
                 weight: weight
@@ -562,12 +564,18 @@
             if (workouts.length === 0) {
                 list.innerHTML = '<div class="empty-msg">Aún no hay ejercicios registrados. ¡Añade el primero! 💪</div>';
             } else {
-                // Mostrar los más recientes primero
-                [...workouts].reverse().forEach((w) => {
+                // Mostrar los más recientes primero (ordenar por fecha y hora)
+                const sorted = [...workouts].sort((a, b) => {
+                    const dateA = a.date + ' ' + (a.time || '00:00');
+                    const dateB = b.date + ' ' + (b.time || '00:00');
+                    return dateB.localeCompare(dateA);
+                });
+                sorted.forEach((w) => {
                     const li = document.createElement('li');
+                    const timeStr = w.time ? ` · ${w.time}` : '';
                     li.innerHTML = `
                         <span class="exercise-name">${w.name}</span>
-                        <span class="exercise-details">${w.weight}kg · ${w.reps} reps · ${w.date}</span>
+                        <span class="exercise-details">${w.weight}kg · ${w.reps} reps · ${w.date}${timeStr}</span>
                         <button class="delete-btn" onclick="deleteExercise('${w.id}')">🗑️</button>
                     `;
                     list.appendChild(li);
