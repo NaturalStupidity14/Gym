@@ -665,6 +665,8 @@
 
         function updateChart() {
             const name = document.getElementById('chart-exercise').value;
+            // Sincronizar el otro selector
+            document.getElementById('chart-exercise-reps').value = name;
             const ctx = document.getElementById('progress-chart').getContext('2d');
 
             if (chart) {
