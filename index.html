@@ -533,7 +533,7 @@
             const now = new Date();
             db.collection('workouts').add({
                 date: now.toISOString().slice(0, 10),
-                time: now.toTimeString().slice(0, 5),
+                time: now.toTimeString().slice(0, 8),
                 name: name,
                 reps: reps,
                 weight: weight
