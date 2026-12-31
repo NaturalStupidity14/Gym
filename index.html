@@ -221,24 +221,35 @@
             gap: 15px;
         }
 
-        .split-container select {
-            padding: 12px 14px;
+        .split-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .split-btn {
+            flex: 1;
+            padding: 12px 10px;
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 10px;
-            color: #fff;
-            font-size: 1rem;
+            color: #888;
+            font-size: 0.95rem;
+            font-weight: 600;
             font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
         }
 
-        .split-container select:focus {
-            outline: none;
-            border-color: #00d9ff;
-            box-shadow: 0 0 10px rgba(0, 217, 255, 0.3);
+        .split-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
         }
 
-        .split-container select option {
-            background: #1a1a2e;
+        .split-btn.active {
+            background: linear-gradient(135deg, #00d9ff, #a855f7);
+            border-color: transparent;
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(0, 217, 255, 0.3);
         }
 
         .split-list {
@@ -350,12 +361,12 @@
             </div>
             <div class="panel-content">
                 <div class="split-container">
-                    <select id="split-selector" onchange="updateSplitList()">
-                        <option value="pecho">Pecho</option>
-                        <option value="brazos">Brazos</option>
-                        <option value="piernas">Piernas</option>
-                        <option value="espalda">Espalda</option>
-                    </select>
+                    <div class="split-buttons">
+                        <button class="split-btn active" onclick="selectSplit('pecho', this)">Pecho</button>
+                        <button class="split-btn" onclick="selectSplit('brazos', this)">Brazos</button>
+                        <button class="split-btn" onclick="selectSplit('piernas', this)">Piernas</button>
+                        <button class="split-btn" onclick="selectSplit('espalda', this)">Espalda</button>
+                    </div>
                     <ul class="split-list" id="split-list"></ul>
                 </div>
             </div>
@@ -565,7 +576,7 @@
             pecho: [
                 'Press Inclinado Máquina',
                 'Press Plano Máquina',
-                'Aperturas Cable',
+                'Aperturas Inferior Cable',
                 'Hombro Polea',
                 'Triceps Agarre Plano Hacia Abajo'
             ],
@@ -590,11 +601,11 @@
             ]
         };
 
-        function updateSplitList() {
-            const selector = document.getElementById('split-selector');
-            const list = document.getElementById('split-list');
-            const group = selector.value;
+        function selectSplit(group, btn) {
+            document.querySelectorAll('.split-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
             
+            const list = document.getElementById('split-list');
             list.innerHTML = '';
             splitExercises[group].forEach(exercise => {
                 const li = document.createElement('li');
@@ -805,7 +816,7 @@
 
         // Inicializar
         renderWorkouts();
-        updateSplitList();
+        selectSplit('pecho', document.querySelector('.split-btn'));
         updateChartOptions();
         updateChart();
         updateRepsChart();
