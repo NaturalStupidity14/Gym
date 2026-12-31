@@ -6,6 +6,8 @@
     <title>Gym Dashboard</title>
     <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     <style>
         * {
             margin: 0;
@@ -469,12 +471,36 @@
         }
         updateDate();
 
-        // ============ REGISTRO DE ENTRENAMIENTOS ============
-        // Estructura: [{date: '2026-12-31', name: 'Press banca', sets: 3, reps: 5, weight: 100}, ...]
-        let workouts = JSON.parse(localStorage.getItem('gym-workouts') || '[]');
+        // ============ REGISTRO DE ENTRENAMIENTOS (FIREBASE) ============
+        // Inicializar Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyCCJqFft9G2cLvhW2aYyYZJB8X_pDdOEoQ",
+            authDomain: "gymdashboard-b16a5.firebaseapp.com",
+            projectId: "gymdashboard-b16a5",
+            storageBucket: "gymdashboard-b16a5.firebasestorage.app",
+            messagingSenderId: "821440556017",
+            appId: "1:821440556017:web:de8fc73f6baee203923250"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Referencia a la colección de entrenamientos
+        let workouts = [];
+
+        // Cargar datos desde Firestore en tiempo real
+        db.collection('workouts').orderBy('date').onSnapshot(snapshot => {
+            workouts = [];
+            snapshot.forEach(doc => {
+                workouts.push({ id: doc.id, ...doc.data() });
+            });
+            renderWorkouts();
+            updateChartOptions();
+            updateChart();
+            updateRepsChart();
+        });
 
         function saveWorkouts() {
-            localStorage.setItem('gym-workouts', JSON.stringify(workouts));
+            // Ya no es necesario, Firestore guarda automáticamente
         }
 
         function addExercise() {
@@ -492,33 +518,32 @@
                 return;
             }
 
-            workouts.push({
+            // Guardar en Firestore
+            db.collection('workouts').add({
                 date: new Date().toISOString().slice(0, 10),
                 name: name,
                 sets: sets,
                 reps: reps,
                 weight: weight
+            }).then(() => {
+                // Limpiar formulario
+                document.getElementById('exercise-name').value = '';
+                document.getElementById('exercise-sets').value = '';
+                document.getElementById('exercise-reps').value = '';
+                document.getElementById('exercise-weight').value = '';
+                document.getElementById('exercise-name').focus();
+            }).catch(error => {
+                console.error('Error al guardar:', error);
+                alert('Error al guardar el ejercicio');
             });
-
-            saveWorkouts();
-            renderWorkouts();
-            updateChartOptions();
-            updateChart();
-
-            // Limpiar formulario
-            document.getElementById('exercise-name').value = '';
-            document.getElementById('exercise-sets').value = '';
-            document.getElementById('exercise-reps').value = '';
-            document.getElementById('exercise-weight').value = '';
-            document.getElementById('exercise-name').focus();
         }
 
-        function deleteExercise(index) {
-            workouts.splice(index, 1);
-            saveWorkouts();
-            renderWorkouts();
-            updateChartOptions();
-            updateChart();
+        function deleteExercise(id) {
+            db.collection('workouts').doc(id).delete()
+                .catch(error => {
+                    console.error('Error al eliminar:', error);
+                    alert('Error al eliminar el ejercicio');
+                });
         }
 
         function renderWorkouts() {
@@ -529,13 +554,12 @@
                 list.innerHTML = '<div class="empty-msg">Aún no hay ejercicios registrados. ¡Añade el primero! 💪</div>';
             } else {
                 // Mostrar los más recientes primero
-                [...workouts].reverse().forEach((w, i) => {
-                    const realIndex = workouts.length - 1 - i;
+                [...workouts].reverse().forEach((w) => {
                     const li = document.createElement('li');
                     li.innerHTML = `
                         <span class="exercise-name">${w.name}</span>
                         <span class="exercise-details">${w.sets}×${w.reps} @ ${w.weight}kg · ${w.date}</span>
-                        <button class="delete-btn" onclick="deleteExercise(${realIndex})">🗑️</button>
+                        <button class="delete-btn" onclick="deleteExercise('${w.id}')">🗑️</button>
                     `;
                     list.appendChild(li);
                 });
