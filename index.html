@@ -610,6 +610,24 @@
             // Peso máximo levantado (entre todos los registros de ese día)
             const maxWeights = data.map(w => w.weight);
             const labels = data.map(w => w.date);
+            const repsData = data.map(w => w.reps);
+
+            // Plugin para dibujar las reps encima de cada punto
+            const repsPlugin = {
+                id: 'repsLabel',
+                afterDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    const meta = chart.getDatasetMeta(0);
+                    ctx.save();
+                    ctx.font = '600 11px Inter, sans-serif';
+                    ctx.fillStyle = '#00d9ff';
+                    ctx.textAlign = 'center';
+                    meta.data.forEach((point, i) => {
+                        ctx.fillText(repsData[i] + ' reps', point.x, point.y - 12);
+                    });
+                    ctx.restore();
+                }
+            };
 
             chart = new Chart(ctx, {
                 type: 'line',
@@ -627,6 +645,7 @@
                         tension: 0.3
                     }]
                 },
+                plugins: [repsPlugin],
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
