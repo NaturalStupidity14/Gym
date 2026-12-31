@@ -419,11 +419,11 @@
             </div>
         </div>
 
-        <!-- Panel Gráfico de Progreso -->
+        <!-- Panel Gráfico de Progreso (Peso) -->
         <div class="panel">
             <div class="panel-header">
                 <span class="icon">📈</span>
-                <h2>Progreso por Ejercicio</h2>
+                <h2>Progreso - Peso (kg)</h2>
                 <span class="badge">Historial</span>
             </div>
             <div class="panel-content">
@@ -432,6 +432,23 @@
                 </div>
                 <div class="chart-container">
                     <canvas id="progress-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Gráfico de Progreso (Reps) -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="icon">🔁</span>
+                <h2>Progreso - Repeticiones</h2>
+                <span class="badge">Historial</span>
+            </div>
+            <div class="panel-content">
+                <div class="chart-controls">
+                    <select id="chart-exercise-reps" onchange="updateRepsChart()"></select>
+                </div>
+                <div class="chart-container">
+                    <canvas id="reps-chart"></canvas>
                 </div>
             </div>
         </div>
@@ -565,17 +582,23 @@
             });
         }
 
-        // ============ GRÁFICO DE PROGRESO ============
+        // ============ GRÁFICO DE PROGRESO (PESO) ============
         let chart = null;
+        let repsChart = null;
 
         function updateChartOptions() {
             const select = document.getElementById('chart-exercise');
+            const selectReps = document.getElementById('chart-exercise-reps');
             const names = [...new Set(workouts.map(w => w.name))];
             const currentValue = select.value;
+            const currentValueReps = selectReps.value;
+            
             select.innerHTML = '';
+            selectReps.innerHTML = '';
 
             if (names.length === 0) {
                 select.innerHTML = '<option value="">Sin datos — registra ejercicios primero</option>';
+                selectReps.innerHTML = '<option value="">Sin datos — registra ejercicios primero</option>';
                 return;
             }
 
@@ -584,10 +607,18 @@
                 opt.value = name;
                 opt.textContent = name;
                 select.appendChild(opt);
+                
+                const optReps = document.createElement('option');
+                optReps.value = name;
+                optReps.textContent = name;
+                selectReps.appendChild(optReps);
             });
 
             if (names.includes(currentValue)) {
                 select.value = currentValue;
+            }
+            if (names.includes(currentValueReps)) {
+                selectReps.value = currentValueReps;
             }
         }
 
@@ -607,14 +638,12 @@
                 .filter(w => w.name === name)
                 .sort((a, b) => a.date.localeCompare(b.date));
 
-            // Peso máximo levantado (entre todos los registros de ese día)
             const maxWeights = data.map(w => w.weight);
             const labels = data.map(w => w.date);
-            const repsData = data.map(w => w.reps);
 
-            // Plugin para dibujar las reps encima de cada punto
-            const repsPlugin = {
-                id: 'repsLabel',
+            // Plugin para dibujar los kg encima de cada punto
+            const weightPlugin = {
+                id: 'weightLabel',
                 afterDatasetsDraw(chart) {
                     const { ctx } = chart;
                     const meta = chart.getDatasetMeta(0);
@@ -623,7 +652,7 @@
                     ctx.fillStyle = '#00d9ff';
                     ctx.textAlign = 'center';
                     meta.data.forEach((point, i) => {
-                        ctx.fillText(repsData[i] + ' reps', point.x, point.y - 12);
+                        ctx.fillText(maxWeights[i] + ' kg', point.x, point.y - 12);
                     });
                     ctx.restore();
                 }
@@ -645,7 +674,7 @@
                         tension: 0.3
                     }]
                 },
-                plugins: [repsPlugin],
+                plugins: [weightPlugin],
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -669,11 +698,88 @@
             });
         }
 
+        function updateRepsChart() {
+            const name = document.getElementById('chart-exercise-reps').value;
+            const ctx = document.getElementById('reps-chart').getContext('2d');
+
+            if (repsChart) {
+                repsChart.destroy();
+                repsChart = null;
+            }
+
+            if (!name) return;
+
+            // Filtrar registros del ejercicio, ordenar por fecha
+            const data = workouts
+                .filter(w => w.name === name)
+                .sort((a, b) => a.date.localeCompare(b.date));
+
+            const repsData = data.map(w => w.reps);
+            const labels = data.map(w => w.date);
+
+            // Plugin para dibujar las reps encima de cada punto
+            const repsPlugin = {
+                id: 'repsLabel',
+                afterDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    const meta = chart.getDatasetMeta(0);
+                    ctx.save();
+                    ctx.font = '600 11px Inter, sans-serif';
+                    ctx.fillStyle = '#a855f7';
+                    ctx.textAlign = 'center';
+                    meta.data.forEach((point, i) => {
+                        ctx.fillText(repsData[i] + ' reps', point.x, point.y - 12);
+                    });
+                    ctx.restore();
+                }
+            };
+
+            repsChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Repeticiones',
+                        data: repsData,
+                        borderColor: '#a855f7',
+                        backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#00d9ff',
+                        pointRadius: 5,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                plugins: [repsPlugin],
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#888' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#888' },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        },
+                        y: {
+                            ticks: { color: '#888' },
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
         // Inicializar
         renderWorkouts();
         calculateRM();
         updateChartOptions();
         updateChart();
+        updateRepsChart();
     </script>
 </body>
 </html>
