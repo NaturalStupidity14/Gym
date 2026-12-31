@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .dashboard-header p {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-transform: capitalize;
+            background: linear-gradient(90deg, #00d9ff, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-top: 5px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 25px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0, 217, 255, 0.15);
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .panel-header .icon {
+            font-size: 1.5rem;
+        }
+
+        .panel-header h2 {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.4rem;
+            flex: 1;
+        }
+
+        .badge {
+            background: linear-gradient(90deg, #00d9ff, #a855f7);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* ===== Registro de entrenamientos ===== */
+        .workout-form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .workout-form input, .workout-form select {
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .workout-form input:focus, .workout-form select:focus {
+            outline: none;
+            border-color: #00d9ff;
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.3);
+        }
+
+        .workout-form input[type="text"] {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .workout-form input[type="number"] {
+            width: 80px;
+        }
+
+        .workout-form select option {
+            background: #1a1a2e;
+        }
+
+        .add-btn {
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #00d9ff, #a855f7);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .add-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0, 217, 255, 0.4);
+        }
+
+        .workout-list {
+            list-style: none;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .workout-list li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        .workout-list li .exercise-name {
+            flex: 1;
+            font-weight: 600;
+        }
+
+        .workout-list li .exercise-details {
+            color: #888;
+            font-size: 0.85rem;
+        }
+
+        .workout-list li .delete-btn {
+            background: none;
+            border: none;
+            color: #ff6347;
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+
+        .workout-list li .delete-btn:hover {
+            background: rgba(255, 99, 71, 0.15);
+        }
+
+        .empty-msg {
+            color: #666;
+            text-align: center;
+            padding: 30px;
+            font-style: italic;
+        }
+
+        .workout-stats {
+            display: flex;
+            gap: 30px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            display: block;
+            font-size: 1.8rem;
+            font-weight: 700;
+            font-family: 'Rajdhani', sans-serif;
+            color: #00d9ff;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 0.8rem;
+        }
+
+        /* ===== Calculadora 1RM ===== */
+        .rm-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .rm-inputs {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .rm-input-group {
+            flex: 1;
+            min-width: 140px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .rm-input-group label {
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .rm-input-group input {
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1.1rem;
+            font-weight: 600;
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        .rm-input-group input:focus {
+            outline: none;
+            border-color: #a855f7;
+            box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+        }
+
+        .rm-result {
+            text-align: center;
+            padding: 20px;
+            background: rgba(168, 85, 247, 0.08);
+            border: 1px solid rgba(168, 85, 247, 0.2);
+            border-radius: 15px;
+        }
+
+        .rm-result .rm-value {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00d9ff, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .rm-result .rm-label {
+            color: #888;
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+
+        .rm-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .rm-table th, .rm-table td {
+            padding: 8px 12px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .rm-table th {
+            color: #888;
+            font-weight: 500;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .rm-table td {
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        /* ===== Gráfico de progreso ===== */
+        .chart-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .chart-controls select {
+            flex: 1;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .chart-controls select:focus {
+            outline: none;
+            border-color: #00d9ff;
+        }
+
+        .chart-controls select option {
+            background: #1a1a2e;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .dashboard-header p {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="dashboard-header">
+        <p id="current-date"></p>
+    </header>
+
+    <div class="dashboard-grid">
+        <!-- Panel Registro de Entrenamientos -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="icon">💪</span>
+                <h2>Registro de Entrenamientos</h2>
+                <span class="badge">Hoy</span>
+            </div>
+            <div class="panel-content">
+                <div class="workout-form">
+                    <input type="text" id="exercise-name" placeholder="Ejercicio (ej: Press banca)">
+                    <input type="number" id="exercise-sets" placeholder="Series" min="1" max="20">
+                    <input type="number" id="exercise-reps" placeholder="Reps" min="1" max="100">
+                    <input type="number" id="exercise-weight" placeholder="Kg" min="0" max="999" step="0.5">
+                    <button class="add-btn" onclick="addExercise()">➕ Añadir</button>
+                </div>
+                <ul class="workout-list" id="workout-list"></ul>
+                <div class="workout-stats">
+                    <div class="stat">
+                        <span class="stat-number" id="stat-exercises">0</span>
+                        <span class="stat-label">Ejercicios</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-number" id="stat-volume">0 kg</span>
+                        <span class="stat-label">Volumen total</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Calculadora 1RM -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="icon">📊</span>
+                <h2>Calculadora de 1RM</h2>
+                <span class="badge">Fuerza</span>
+            </div>
+            <div class="panel-content">
+                <div class="rm-container">
+                    <div class="rm-inputs">
+                        <div class="rm-input-group">
+                            <label for="rm-weight">Peso levantado (kg)</label>
+                            <input type="number" id="rm-weight" min="0" max="999" step="0.5" value="100" oninput="calculateRM()">
+                        </div>
+                        <div class="rm-input-group">
+                            <label for="rm-reps">Repeticiones</label>
+                            <input type="number" id="rm-reps" min="1" max="50" value="5" oninput="calculateRM()">
+                        </div>
+                    </div>
+                    <div class="rm-result">
+                        <div class="rm-value" id="rm-value">116.7 kg</div>
+                        <div class="rm-label">1RM estimado (fórmula Epley)</div>
+                    </div>
+                    <table class="rm-table">
+                        <thead>
+                            <tr>
+                                <th>%1RM</th>
+                                <th>Peso</th>
+                                <th>Reps aprox.</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rm-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Gráfico de Progreso -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="icon">📈</span>
+                <h2>Progreso por Ejercicio</h2>
+                <span class="badge">Historial</span>
+            </div>
+            <div class="panel-content">
+                <div class="chart-controls">
+                    <select id="chart-exercise" onchange="updateChart()"></select>
+                </div>
+                <div class="chart-container">
+                    <canvas id="progress-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mostrar fecha actual
+        function updateDate() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            };
+            document.getElementById('current-date').textContent = 
+                now.toLocaleDateString('es-ES', options);
+        }
+        updateDate();
+
+        // ============ REGISTRO DE ENTRENAMIENTOS ============
+        // Estructura: [{date: '2026-12-31', name: 'Press banca', sets: 3, reps: 5, weight: 100}, ...]
+        let workouts = JSON.parse(localStorage.getItem('gym-workouts') || '[]');
+
+        function saveWorkouts() {
+            localStorage.setItem('gym-workouts', JSON.stringify(workouts));
+        }
+
+        function addExercise() {
+            const name = document.getElementById('exercise-name').value.trim();
+            const sets = parseInt(document.getElementById('exercise-sets').value) || 0;
+            const reps = parseInt(document.getElementById('exercise-reps').value) || 0;
+            const weight = parseFloat(document.getElementById('exercise-weight').value) || 0;
+
+            if (!name) {
+                alert('Escribe el nombre del ejercicio');
+                return;
+            }
+            if (sets <= 0 || reps <= 0) {
+                alert('Introduce series y repeticiones válidas');
+                return;
+            }
+
+            workouts.push({
+                date: new Date().toISOString().slice(0, 10),
+                name: name,
+                sets: sets,
+                reps: reps,
+                weight: weight
+            });
+
+            saveWorkouts();
+            renderWorkouts();
+            updateChartOptions();
+            updateChart();
+
+            // Limpiar formulario
+            document.getElementById('exercise-name').value = '';
+            document.getElementById('exercise-sets').value = '';
+            document.getElementById('exercise-reps').value = '';
+            document.getElementById('exercise-weight').value = '';
+            document.getElementById('exercise-name').focus();
+        }
+
+        function deleteExercise(index) {
+            workouts.splice(index, 1);
+            saveWorkouts();
+            renderWorkouts();
+            updateChartOptions();
+            updateChart();
+        }
+
+        function renderWorkouts() {
+            const list = document.getElementById('workout-list');
+            list.innerHTML = '';
+
+            if (workouts.length === 0) {
+                list.innerHTML = '<div class="empty-msg">Aún no hay ejercicios registrados. ¡Añade el primero! 💪</div>';
+            } else {
+                // Mostrar los más recientes primero
+                [...workouts].reverse().forEach((w, i) => {
+                    const realIndex = workouts.length - 1 - i;
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <span class="exercise-name">${w.name}</span>
+                        <span class="exercise-details">${w.sets}×${w.reps} @ ${w.weight}kg · ${w.date}</span>
+                        <button class="delete-btn" onclick="deleteExercise(${realIndex})">🗑️</button>
+                    `;
+                    list.appendChild(li);
+                });
+            }
+
+            // Stats
+            const totalExercises = workouts.length;
+            const totalVolume = workouts.reduce((sum, w) => sum + w.sets * w.reps * w.weight, 0);
+            document.getElementById('stat-exercises').textContent = totalExercises;
+            document.getElementById('stat-volume').textContent = totalVolume.toLocaleString('es-ES') + ' kg';
+        }
+
+        // Enter para añadir
+        document.querySelectorAll('.workout-form input').forEach(input => {
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Enter') addExercise();
+            });
+        });
+
+        // ============ CALCULADORA 1RM ============
+        function calculateRM() {
+            const weight = parseFloat(document.getElementById('rm-weight').value) || 0;
+            const reps = parseInt(document.getElementById('rm-reps').value) || 1;
+
+            // Fórmula Epley: 1RM = peso × (1 + reps/30)
+            const oneRM = weight * (1 + reps / 30);
+            document.getElementById('rm-value').textContent = oneRM.toFixed(1) + ' kg';
+
+            // Tabla de porcentajes
+            const tbody = document.getElementById('rm-table-body');
+            tbody.innerHTML = '';
+            const percentages = [95, 90, 85, 80, 75, 70];
+            percentages.forEach(p => {
+                const w = oneRM * p / 100;
+                // Reps aprox estimadas: reps = 30 × (1RM/peso - 1)
+                const r = Math.round(30 * (100 / p - 1));
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${p}%</td>
+                    <td>${w.toFixed(1)} kg</td>
+                    <td>${r}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ============ GRÁFICO DE PROGRESO ============
+        let chart = null;
+
+        function updateChartOptions() {
+            const select = document.getElementById('chart-exercise');
+            const names = [...new Set(workouts.map(w => w.name))];
+            const currentValue = select.value;
+            select.innerHTML = '';
+
+            if (names.length === 0) {
+                select.innerHTML = '<option value="">Sin datos — registra ejercicios primero</option>';
+                return;
+            }
+
+            names.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                select.appendChild(opt);
+            });
+
+            if (names.includes(currentValue)) {
+                select.value = currentValue;
+            }
+        }
+
+        function updateChart() {
+            const name = document.getElementById('chart-exercise').value;
+            const ctx = document.getElementById('progress-chart').getContext('2d');
+
+            if (chart) {
+                chart.destroy();
+                chart = null;
+            }
+
+            if (!name) return;
+
+            // Filtrar registros del ejercicio, ordenar por fecha
+            const data = workouts
+                .filter(w => w.name === name)
+                .sort((a, b) => a.date.localeCompare(b.date));
+
+            // Peso máximo levantado (entre todos los registros de ese día)
+            const maxWeights = data.map(w => w.weight);
+            const labels = data.map(w => w.date);
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Peso máx (kg)',
+                        data: maxWeights,
+                        borderColor: '#00d9ff',
+                        backgroundColor: 'rgba(0, 217, 255, 0.1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#a855f7',
+                        pointRadius: 5,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#888' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#888' },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        },
+                        y: {
+                            ticks: { color: '#888' },
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            beginAtZero: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // Inicializar
+        renderWorkouts();
+        calculateRM();
+        updateChartOptions();
+        updateChart();
+    </script>
+</body>
+</html>
