@@ -339,16 +339,6 @@
                     <button class="add-btn" onclick="addExercise()">➕ Añadir</button>
                 </div>
                 <ul class="workout-list" id="workout-list"></ul>
-                <div class="workout-stats">
-                    <div class="stat">
-                        <span class="stat-number" id="stat-exercises">0</span>
-                        <span class="stat-label">Ejercicios</span>
-                    </div>
-                    <div class="stat">
-                        <span class="stat-number" id="stat-volume">0 kg</span>
-                        <span class="stat-label">Volumen total</span>
-                    </div>
-                </div>
             </div>
         </div>
 
@@ -558,11 +548,6 @@
                 });
             }
 
-            // Stats
-            const totalExercises = workouts.length;
-            const totalVolume = workouts.reduce((sum, w) => sum + w.reps * w.weight, 0);
-            document.getElementById('stat-exercises').textContent = totalExercises;
-            document.getElementById('stat-volume').textContent = totalVolume.toLocaleString('es-ES') + ' kg';
         }
 
         // Enter para añadir
