@@ -556,8 +556,11 @@
 
             // Guardar en Firestore
             const now = new Date();
+            const localDate = now.getFullYear() + '-' +
+                String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                String(now.getDate()).padStart(2, '0');
             db.collection('workouts').add({
-                date: now.toISOString().slice(0, 10),
+                date: localDate,
                 time: now.toTimeString().slice(0, 8),
                 name: name,
                 reps: reps,
@@ -661,7 +664,9 @@
 
             const cursor = new Date(start);
             while (cursor <= today) {
-                const dateStr = cursor.toISOString().slice(0, 10);
+                const dateStr = cursor.getFullYear() + '-' +
+                    String(cursor.getMonth() + 1).padStart(2, '0') + '-' +
+                    String(cursor.getDate()).padStart(2, '0');
                 const count = counts[dateStr] || 0;
                 const cell = document.createElement('div');
                 cell.className = 'heatmap-cell';
