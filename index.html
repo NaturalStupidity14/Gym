@@ -557,6 +557,29 @@
                 });
         }
 
+        function editExercise(id) {
+            const workout = workouts.find(w => w.id === id);
+            if (!workout) return;
+
+            const newName = prompt('Nombre del ejercicio:', workout.name);
+            if (newName === null) return;
+
+            const newWeight = prompt('Peso (kg):', workout.weight);
+            if (newWeight === null) return;
+
+            const newReps = prompt('Repeticiones:', workout.reps);
+            if (newReps === null) return;
+
+            db.collection('workouts').doc(id).update({
+                name: newName.trim(),
+                weight: parseFloat(newWeight) || workout.weight,
+                reps: parseFloat(newReps) || workout.reps
+            }).catch(error => {
+                console.error('Error al editar:', error);
+                alert('Error al editar el ejercicio');
+            });
+        }
+
         function renderWorkouts() {
             const list = document.getElementById('workout-list');
             list.innerHTML = '';
@@ -576,6 +599,7 @@
                     li.innerHTML = `
                         <span class="exercise-name">${w.name}</span>
                         <span class="exercise-details">${w.weight}kg · ${w.reps} reps · ${w.date}${timeStr}</span>
+                        <button class="edit-btn" onclick="editExercise('${w.id}')">✏️</button>
                         <button class="delete-btn" onclick="deleteExercise('${w.id}')">🗑️</button>
                     `;
                     list.appendChild(li);
