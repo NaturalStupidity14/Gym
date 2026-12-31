@@ -214,94 +214,51 @@
             font-size: 0.8rem;
         }
 
-        /* ===== Calculadora 1RM ===== */
-        .rm-container {
+        /* ===== Training Split ===== */
+        .split-container {
             display: flex;
             flex-direction: column;
-            gap: 20px;
-        }
-
-        .rm-inputs {
-            display: flex;
             gap: 15px;
-            flex-wrap: wrap;
         }
 
-        .rm-input-group {
-            flex: 1;
-            min-width: 140px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .rm-input-group label {
-            font-size: 0.8rem;
-            color: #888;
-        }
-
-        .rm-input-group input {
+        .split-container select {
             padding: 12px 14px;
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 10px;
             color: #fff;
-            font-size: 1.1rem;
-            font-weight: 600;
-            font-family: 'Rajdhani', sans-serif;
-        }
-
-        .rm-input-group input:focus {
-            outline: none;
-            border-color: #a855f7;
-            box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
-        }
-
-        .rm-result {
-            text-align: center;
-            padding: 20px;
-            background: rgba(168, 85, 247, 0.08);
-            border: 1px solid rgba(168, 85, 247, 0.2);
-            border-radius: 15px;
-        }
-
-        .rm-result .rm-value {
-            font-family: 'Rajdhani', sans-serif;
-            font-size: 3rem;
-            font-weight: 700;
-            background: linear-gradient(90deg, #00d9ff, #a855f7);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .rm-result .rm-label {
-            color: #888;
-            font-size: 0.85rem;
-            margin-top: 5px;
-        }
-
-        .rm-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .rm-table th, .rm-table td {
-            padding: 8px 12px;
-            text-align: center;
-            font-size: 0.9rem;
-        }
-
-        .rm-table th {
-            color: #888;
-            font-weight: 500;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .rm-table td {
-            font-family: 'Rajdhani', sans-serif;
-            font-weight: 600;
             font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .split-container select:focus {
+            outline: none;
+            border-color: #00d9ff;
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.3);
+        }
+
+        .split-container select option {
+            background: #1a1a2e;
+        }
+
+        .split-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .split-list li {
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            transition: background 0.3s;
+        }
+
+        .split-list li:hover {
+            background: rgba(255, 255, 255, 0.06);
         }
 
         /* ===== Gráfico de progreso ===== */
@@ -384,39 +341,22 @@
             </div>
         </div>
 
-        <!-- Panel Calculadora 1RM -->
+        <!-- Panel Training Split -->
         <div class="panel">
             <div class="panel-header">
-                <span class="icon">📊</span>
-                <h2>Calculadora de 1RM</h2>
-                <span class="badge">Fuerza</span>
+                <span class="icon">🏋️</span>
+                <h2>Training Split</h2>
+                <span class="badge">Rutina</span>
             </div>
             <div class="panel-content">
-                <div class="rm-container">
-                    <div class="rm-inputs">
-                        <div class="rm-input-group">
-                            <label for="rm-weight">Peso levantado (kg)</label>
-                            <input type="number" id="rm-weight" min="0" max="999" step="0.5" value="100" oninput="calculateRM()">
-                        </div>
-                        <div class="rm-input-group">
-                            <label for="rm-reps">Repeticiones</label>
-                            <input type="number" id="rm-reps" min="1" max="50" value="5" oninput="calculateRM()">
-                        </div>
-                    </div>
-                    <div class="rm-result">
-                        <div class="rm-value" id="rm-value">116.7 kg</div>
-                        <div class="rm-label">1RM estimado (fórmula Epley)</div>
-                    </div>
-                    <table class="rm-table">
-                        <thead>
-                            <tr>
-                                <th>%1RM</th>
-                                <th>Peso</th>
-                                <th>Reps aprox.</th>
-                            </tr>
-                        </thead>
-                        <tbody id="rm-table-body"></tbody>
-                    </table>
+                <div class="split-container">
+                    <select id="split-selector" onchange="updateSplitList()">
+                        <option value="pecho">Pecho</option>
+                        <option value="brazos">Brazos</option>
+                        <option value="piernas">Piernas</option>
+                        <option value="espalda">Espalda</option>
+                    </select>
+                    <ul class="split-list" id="split-list"></ul>
                 </div>
             </div>
         </div>
@@ -620,30 +560,46 @@
             });
         });
 
-        // ============ CALCULADORA 1RM ============
-        function calculateRM() {
-            const weight = parseFloat(document.getElementById('rm-weight').value) || 0;
-            const reps = parseInt(document.getElementById('rm-reps').value) || 1;
+        // ============ TRAINING SPLIT ============
+        const splitExercises = {
+            pecho: [
+                'Press Inclinado Máquina',
+                'Press Plano Máquina',
+                'Aperturas Cable',
+                'Hombro Polea',
+                'Triceps Agarre Plano Hacia Abajo'
+            ],
+            brazos: [
+                'Triceps Agarre Plano Hacia Abajo',
+                'Biceps Polea 1 Mano',
+                'Triceps Dips',
+                'Biceps Barra Doble',
+                'Hombro Mancuernas'
+            ],
+            piernas: [
+                'Press Cuádriceps',
+                'Máquina Isquio',
+                'Máquina Abductor',
+                'Polea Glúteo'
+            ],
+            espalda: [
+                'Remo Máquina',
+                'Dorsal Polea',
+                'Trapecio Polea',
+                'Dominadas'
+            ]
+        };
 
-            // Fórmula Epley: 1RM = peso × (1 + reps/30)
-            const oneRM = weight * (1 + reps / 30);
-            document.getElementById('rm-value').textContent = oneRM.toFixed(1) + ' kg';
-
-            // Tabla de porcentajes
-            const tbody = document.getElementById('rm-table-body');
-            tbody.innerHTML = '';
-            const percentages = [95, 90, 85, 80, 75, 70];
-            percentages.forEach(p => {
-                const w = oneRM * p / 100;
-                // Reps aprox estimadas: reps = 30 × (1RM/peso - 1)
-                const r = Math.round(30 * (100 / p - 1));
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${p}%</td>
-                    <td>${w.toFixed(1)} kg</td>
-                    <td>${r}</td>
-                `;
-                tbody.appendChild(tr);
+        function updateSplitList() {
+            const selector = document.getElementById('split-selector');
+            const list = document.getElementById('split-list');
+            const group = selector.value;
+            
+            list.innerHTML = '';
+            splitExercises[group].forEach(exercise => {
+                const li = document.createElement('li');
+                li.textContent = exercise;
+                list.appendChild(li);
             });
         }
 
@@ -849,7 +805,7 @@
 
         // Inicializar
         renderWorkouts();
-        calculateRM();
+        updateSplitList();
         updateChartOptions();
         updateChart();
         updateRepsChart();
