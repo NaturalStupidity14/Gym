@@ -365,9 +365,8 @@
             <div class="panel-content">
                 <div class="workout-form">
                     <input type="text" id="exercise-name" placeholder="Ejercicio (ej: Press banca)">
-                    <input type="number" id="exercise-sets" placeholder="Series" min="1" max="20">
-                    <input type="number" id="exercise-reps" placeholder="Reps" min="0.5" max="100" step="0.5">
                     <input type="number" id="exercise-weight" placeholder="Kg" min="0" max="999" step="0.5">
+                    <input type="number" id="exercise-reps" placeholder="Reps" min="0.5" max="100" step="0.5">
                     <button class="add-btn" onclick="addExercise()">➕ Añadir</button>
                 </div>
                 <ul class="workout-list" id="workout-list"></ul>
@@ -505,7 +504,6 @@
 
         function addExercise() {
             const name = document.getElementById('exercise-name').value.trim();
-            const sets = parseInt(document.getElementById('exercise-sets').value) || 0;
             const reps = parseFloat(document.getElementById('exercise-reps').value) || 0;
             const weight = parseFloat(document.getElementById('exercise-weight').value) || 0;
 
@@ -513,8 +511,8 @@
                 alert('Escribe el nombre del ejercicio');
                 return;
             }
-            if (sets <= 0 || reps <= 0) {
-                alert('Introduce series y repeticiones válidas');
+            if (reps <= 0) {
+                alert('Introduce repeticiones válidas');
                 return;
             }
 
@@ -522,13 +520,11 @@
             db.collection('workouts').add({
                 date: new Date().toISOString().slice(0, 10),
                 name: name,
-                sets: sets,
                 reps: reps,
                 weight: weight
             }).then(() => {
                 // Limpiar formulario
                 document.getElementById('exercise-name').value = '';
-                document.getElementById('exercise-sets').value = '';
                 document.getElementById('exercise-reps').value = '';
                 document.getElementById('exercise-weight').value = '';
                 document.getElementById('exercise-name').focus();
@@ -558,7 +554,7 @@
                     const li = document.createElement('li');
                     li.innerHTML = `
                         <span class="exercise-name">${w.name}</span>
-                        <span class="exercise-details">${w.sets}×${w.reps} @ ${w.weight}kg · ${w.date}</span>
+                        <span class="exercise-details">${w.weight}kg · ${w.reps} reps · ${w.date}</span>
                         <button class="delete-btn" onclick="deleteExercise('${w.id}')">🗑️</button>
                     `;
                     list.appendChild(li);
@@ -567,7 +563,7 @@
 
             // Stats
             const totalExercises = workouts.length;
-            const totalVolume = workouts.reduce((sum, w) => sum + w.sets * w.reps * w.weight, 0);
+            const totalVolume = workouts.reduce((sum, w) => sum + w.reps * w.weight, 0);
             document.getElementById('stat-exercises').textContent = totalExercises;
             document.getElementById('stat-volume').textContent = totalVolume.toLocaleString('es-ES') + ' kg';
         }
