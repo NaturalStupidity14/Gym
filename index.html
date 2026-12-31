@@ -324,8 +324,13 @@
             width: 14px;
             height: 14px;
             border-radius: 3px;
-            background: rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.12);
             cursor: default;
+        }
+
+        .heatmap-cell.future {
+            background: transparent;
+            border: 1px dashed rgba(255, 255, 255, 0.08);
         }
 
         .heatmap-cell.level-1 { background: rgba(0, 217, 255, 0.25); }
@@ -354,7 +359,7 @@
             border-radius: 3px;
         }
 
-        .legend-cell.level-0 { background: rgba(255, 255, 255, 0.06); }
+        .legend-cell.level-0 { background: rgba(255, 255, 255, 0.12); }
         .legend-cell.level-1 { background: rgba(0, 217, 255, 0.25); }
         .legend-cell.level-2 { background: rgba(0, 217, 255, 0.5); }
         .legend-cell.level-3 { background: rgba(0, 217, 255, 0.75); }
@@ -661,7 +666,10 @@
                 const cell = document.createElement('div');
                 cell.className = 'heatmap-cell';
 
-                if (count > 0) {
+                const isFuture = cursor > today;
+                if (isFuture) {
+                    cell.classList.add('future');
+                } else if (count > 0) {
                     const ratio = count / maxCount;
                     let level = 1;
                     if (ratio > 0.75) level = 4;
@@ -672,7 +680,7 @@
 
                 const dayNum = cursor.getDate();
                 const monthNum = cursor.getMonth() + 1;
-                cell.title = `${dayNum}/${monthNum}/${cursor.getFullYear()} — ${count} ejercicio${count !== 1 ? 's' : ''}`;
+                cell.title = isFuture ? '' : `${dayNum}/${monthNum}/${cursor.getFullYear()} — ${count} ejercicio${count !== 1 ? 's' : ''}`;
                 container.appendChild(cell);
 
                 cursor.setDate(cursor.getDate() + 1);
