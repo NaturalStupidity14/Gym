@@ -663,11 +663,12 @@
             }
         }
 
-        function updateChart() {
+        function updateChart(skipSync) {
             const name = document.getElementById('chart-exercise').value;
-            // Sincronizar el otro selector y actualizar su gráfico
-            document.getElementById('chart-exercise-reps').value = name;
-            updateRepsChart();
+            if (!skipSync) {
+                document.getElementById('chart-exercise-reps').value = name;
+                updateRepsChart(true);
+            }
             const ctx = document.getElementById('progress-chart').getContext('2d');
 
             if (chart) {
@@ -742,11 +743,12 @@
             });
         }
 
-        function updateRepsChart() {
+        function updateRepsChart(skipSync) {
             const name = document.getElementById('chart-exercise-reps').value;
-            // Sincronizar el otro selector y actualizar su gráfico
-            document.getElementById('chart-exercise').value = name;
-            updateChart();
+            if (!skipSync) {
+                document.getElementById('chart-exercise').value = name;
+                updateChart(true);
+            }
             const ctx = document.getElementById('reps-chart').getContext('2d');
 
             if (repsChart) {
